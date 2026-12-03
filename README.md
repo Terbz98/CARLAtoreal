@@ -56,6 +56,26 @@ scripted crash scenarios. CIPO recall is how reliably the closest in-path object
 *Correction (2026-11-01): an earlier version of this table reported raw CARLA at 0.588 (day) and 0.822 (night). Those
 raw clips had their red and blue channels swapped; the numbers above are re-measured on correctly coloured clips.*
 
+### CARLA 1.0 (Unreal Engine 5.8)
+
+CARLA 1.0 renders far more realistically than 0.9.16, so the gap carla2real adds is smaller, and the 0.9.16 daylight
+post-processing chain cost recall on it. The CARLA 1.0 baselines are: **daylight "version 3"** (v98i2 render, road
+shadows, degrain, two steadying passes, CARLA's own lane lines and sidewalk kept; [`scripts/carla1/sunny_v3_recipe.sh`](scripts/carla1/sunny_v3_recipe.sh))
+and **night v97nI2** (the full night chain). Same perception stack and ground truth, new 1000-frame drives per town;
+running CARLA 1.0 on Ubuntu 20.04 without sudo is described in [`scripts/carla1/`](scripts/carla1/).
+
+| CIPO recall, CARLA 1.0 | Town10HD | Town05 | Town03 | Town06 | Town04 | Town07 | mean |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ☀️ raw CARLA 1.0 | 0.827 | 0.669 | 0.769 | 0.969 | **0.938** | 0.507 | 0.780 |
+| ☀️ carla2real (version 3) | **0.861** | **0.716** | **0.815** | **0.981** | 0.935 | **0.609** | **0.820** |
+| 🌙 raw CARLA 1.0 | 0.718 | 0.764 | **0.885** | 0.436 | **0.648** | 0.470 | 0.654 |
+| 🌙 carla2real (v97nI2) | **0.826** | **0.808** | 0.802 | **0.523** | 0.493 | **0.656** | **0.685** |
+
+Crash scenarios on CARLA 1.0 (rear-end / cut-in / car flipping ahead / ego flipping), raw → carla2real:
+day 0.48 / 0.13 / 0.86 / 0.79 → **0.55 / 0.23 / 0.90 / 0.83**; night 0.20 / 0.00 / 0.59 / 0.32 → **0.47 / 0.01 / 0.90 / 0.79**.
+Open issues: at night, UE5's light bloom on large vehicles (Town03 ambulance) and a motorbike judged out of lane
+(Town04); daylight false alarms are higher than raw CARLA 1.0.
+
 **A real-world driving policy behaves on our video more like it does on real footage.** VaVAM (see
 [`alpasim/`](alpasim/)) on 103 real PandaSet drives plans about 78% of the distance actually driven over the next 3 s.
 On raw CARLA it plans only 64% (far more cautious, treating the simulator as unfamiliar); on carla2real daylight 70%.

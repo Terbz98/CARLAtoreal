@@ -1,0 +1,6 @@
+#!/bin/bash
+# Python 3.10 (carla_env) with the CARLA 1.0 client, run through glibc 2.35 (no sudo). Usage: py1 script.py ...
+R=$HOME/carla1_glibc/root/lib/x86_64-linux-gnu
+E=${CARLA2REAL_PY_ENV:-$HOME/anaconda3/envs/carla_env}   # a Python 3.10 env
+export PYTHONPATH=$HOME/carla1_glibc/pyapi${PYTHONPATH:+:$PYTHONPATH}
+exec $R/ld-linux-x86-64.so.2 --library-path "$R:$E/lib:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu" $E/bin/python3.10 "$@"

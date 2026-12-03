@@ -6,6 +6,7 @@ on v97n (trained with warm-lamp data), whose car lights render pink/warm; v93n's
 index, so v93n frame t is pixel-aligned. Mask: vehicle pixels (+MARGIN px for the glow) where the DONOR is bright,
 w = smoothstep(LO, HI, donor L); feathered; base * (1-w) + donor * w.
   usage: car_lights_from.py <base.mp4> <donor.mp4> <label_dir> <out> | --frame N ...   env: LO=110 HI=190 MARGIN=10 BEAM=0
+  VEH=52,54,55,...: vehicle classes that get donor lights (default all; e.g. 52,55,57,62 = bikes/cars/motorbikes only)
 """
 import glob, os, sys
 import cv2, numpy as np
@@ -16,7 +17,7 @@ LO, HI, M = float(os.environ.get('LO', '110')), float(os.environ.get('HI', '190'
 EGO = float(os.environ.get('EGO', '0'))      # >0: also the ego headlight pool, lowest EGO fraction of the frame
 BODY = os.environ.get('BODY', '0') == '1'   # 1 = old behaviour: beam colour zone also covers vehicle bodies
 BEAM = float(os.environ.get('BEAM', '0'))   # >0: also whiten the light thrown below/ahead of each vehicle, BEAM x its height
-VEH = [52, 54, 55, 56, 57, 58, 59, 60, 61, 62]
+VEH = [int(x) for x in os.environ.get('VEH', '52,54,55,56,57,58,59,60,61,62').split(',')]   # VEH env: which Mapillary vehicle ids get donor lights
 
 
 def process(base, donor, l):

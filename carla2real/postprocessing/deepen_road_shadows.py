@@ -86,7 +86,7 @@ cap = cv2.VideoCapture(IN)
 fps = cap.get(cv2.CAP_PROP_FPS) or 30
 W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
 H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-out = cv2.VideoWriter(OUT, cv2.VideoWriter_fourcc(*'mp4v'), fps, (W, H))
+out = cv2.VideoWriter(OUT, cv2.VideoWriter_fourcc(*__import__('os').environ.get('FOURCC','mp4v')), fps, (W, H))
 carla = sorted(f for f in os.listdir(CARLA_DIR) if f.lower().endswith(('.png', '.jpg')))
 labels = sorted(f for f in os.listdir(LABEL_DIR) if f.lower().endswith('.png'))
 
