@@ -99,6 +99,9 @@ def main():
     ap.add_argument("--exposure_comp", type=float, default=0.6, help="exposure compensation to counter Epic auto-exposure darkening")
     ap.add_argument("--weather", choices=list(WEATHERS), default="sunny", help="sunny or night")
     ap.add_argument("--instance", action="store_true", help="also record the instance-segmentation camera into instance/")
+    ap.add_argument("--gbuffer", action="store_true",
+                    help="also record true depth (depth/, CARLA 24-bit encoded PNG), surface normals (normals/, if the server has the "
+                         "camera) and optical flow (flow/, float16 .npy, pixels), all at HALF the rgb size -- read every tick like rgb (2026-12-04)")
     # Downstream consumers specify a lens. Vision Pilot wants 52-55 deg HFOV; our long-standing
     # default of 90 is far wider, and a wide lens compresses distance non-linearly, so lane
     # curvature and every distance-derived output are wrong however good the pixels are.
@@ -227,9 +230,25 @@ def main():
         inst_cam = world.spawn_actor(inst_bp, cam_tf, attach_to=veh)
         inst_cam.listen(inst_q.put)
 
+    extra = []   # (name, actor, queue)
+    if a.gbuffer:
+        for kind, name in (("sensor.camera.depth", "depth"), ("sensor.camera.normals", "normals"), ("sensor.camera.optical_flow", "flow")):
+            try: b_ = bp.find(kind)
+            except Exception: b_ = None
+            if b_ is None: print(f"  (no {kind} on this server -- skipping {name}/)"); continue
+            b_.set_attribute("image_size_x", str(int(W) // 2)); b_.set_attribute("image_size_y", str(int(H) // 2)); b_.set_attribute("fov", str(a.fov))   # half res: the model runs at 1024x512
+            (out/name).mkdir(parents=True, exist_ok=True); q_ = queue.Queue()
+            c_ = world.spawn_actor(b_, cam_tf, attach_to=veh); c_.listen(q_.put); extra.append((name, c_, q_))
+    def save_extra(name, m, i):
+        if name == "flow":
+            f_ = np.frombuffer(m.raw_data, dtype=np.float32).reshape(m.height, m.width, 2)
+            np.save(out/name/f"{i:06d}.npy", (f_ * np.array([m.width, m.height], np.float32) * 0.5).astype(np.float16))
+        else:
+            Image.fromarray(np.array(m.raw_data).reshape((m.height, m.width, 4))[:, :, :3]).save(out/name/f"{i:06d}.png")
     for _ in range(30):  # warm-up
         world.tick(); rgb_q.get(timeout=5.0); sem_q.get(timeout=5.0)
         if inst_q is not None: inst_q.get(timeout=5.0)
+        for _n, _c, q_ in extra: q_.get(timeout=5.0)
     print(f"Recording {a.frames} frames ...")
     # The ego already ignores lights/signs, but NPC traffic can still box it in. Frames where
     # nothing moves are worthless (identical pixels) and they poison the flicker metrics too,
@@ -243,12 +262,21 @@ def main():
     # It must be written per saved frame, not per tick: frames below --min_move are dropped,
     # so a tick-indexed log would desynchronise from the images.
     speeds = []
+    # Ego pose per SAVED frame, 1:1 with speeds. Added 2026-10-01 for open-loop driving-policy
+    # evaluation (AlpaSim's driver wants ego-motion history and a ground-truth path). Pure addition:
+    # frame_speed.txt and every image are written exactly as before.
+    poses = []
     while i < a.frames:
         world.tick(); ticks += 1
         if a.recycle_every and npcs and ticks % a.recycle_every == 0:
             recycled += recycle_npcs(world, npcs, spawns, veh.get_transform().location,
                                      far=a.recycle_dist)
         r = rgb_q.get(timeout=5.0); sm = sem_q.get(timeout=5.0)
+        # FIX 2026-12-04: read the instance frame EVERY tick, like rgb/semantic. It used to be read only when a frame was
+        # saved, so after the first skipped tick (stuck / dropped) the instance queue lagged behind and every later saved
+        # instance map showed an older tick (car outlines seconds out of date; vehicle IoU with semantic fell to ~0.1).
+        im_ = inst_q.get(timeout=5.0) if inst_q is not None else None
+        ex_ = [(n_, q_.get(timeout=5.0)) for n_, _c, q_ in extra]
         loc = veh.get_transform().location
         moved = loc.distance(last)
         if moved < a.min_move:
@@ -281,6 +309,7 @@ def main():
                         veh.set_target_angular_velocity(carla.Vector3D(0, 0, 0))
                     world.tick(); rgb_q.get(timeout=5.0); sem_q.get(timeout=5.0)
                     if inst_q is not None: inst_q.get(timeout=5.0)
+                    for _n, _c, q_ in extra: q_.get(timeout=5.0)
                     if k < 12:
                         continue
                     vv = veh.get_velocity()
@@ -314,14 +343,19 @@ def main():
                       f"({bad} dropped)")
             continue
         speeds.append(spd)   # m/s
+        tf = veh.get_transform()
+        poses.append((r.timestamp, tf.location.x, tf.location.y, tf.location.z,
+                      tf.rotation.yaw, tf.rotation.pitch, tf.rotation.roll))
         Image.fromarray(np.array(r.raw_data).reshape((r.height,r.width,4))[:,:,:3]).save(out/"rgb"/f"{i:06d}.png")
         Image.fromarray(np.array(sm.raw_data).reshape((sm.height,sm.width,4))[:,:,:3]).save(out/"semantic"/f"{i:06d}.png")
-        if inst_q is not None:
-            im_ = inst_q.get(timeout=5.0)
+        if im_ is not None:
             Image.fromarray(np.array(im_.raw_data).reshape((im_.height,im_.width,4))[:,:,:3]).save(out/"instance"/f"{i:06d}.png")
+        for n_, m_ in ex_: save_extra(n_, m_, i)
         i += 1
         if i % 200 == 0: print(f"  {i}/{a.frames}")
     (out / "frame_speed.txt").write_text("\n".join(f"{x:.4f}" for x in speeds) + "\n")
+    # t_s x y z yaw pitch roll -- CARLA world frame (left-handed, metres, degrees)
+    (out / "frame_pose.txt").write_text("\n".join(" ".join(f"{v:.4f}" for v in p) for p in poses) + "\n")
     if speeds:
         print(f"frame_speed.txt: {len(speeds)} lines, mean {sum(speeds)/len(speeds):.1f} m/s "
               f"({sum(speeds)/len(speeds)*2.237:.0f} mph), max {max(speeds):.1f} m/s")
@@ -330,6 +364,7 @@ def main():
     print(f"Done -> {out}")
     s.synchronous_mode=False; world.apply_settings(s)
     rgb_cam.stop(); sem_cam.stop(); rgb_cam.destroy(); sem_cam.destroy()
+    for _n, c_, _q in extra: c_.stop(); c_.destroy()
     for n in npcs: n.destroy()
     veh.destroy()
 
