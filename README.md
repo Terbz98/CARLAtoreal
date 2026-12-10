@@ -61,22 +61,30 @@ raw clips had their red and blue channels swapped; the numbers above are re-meas
 CARLA 1.0 renders far more realistically than 0.9.16, so the gap carla2real adds is smaller, and the 0.9.16 daylight
 post-processing chain cost recall on it. The CARLA 1.0 baselines are: **daylight "version 3 + vehicle pass"** (v98i2
 render, road shadows, degrain, two steadying passes, per-car CARLA paint and livery, CARLA's own lane lines and sidewalk
-kept; [`scripts/carla1/sunny_v3_recipe.sh`](scripts/carla1/sunny_v3_recipe.sh))
-and **night v97nI2** (the full night chain). Same perception stack and ground truth, new 1000-frame drives per town;
-running CARLA 1.0 on Ubuntu 20.04 without sudo is described in [`scripts/carla1/`](scripts/carla1/).
+kept; [`scripts/carla1/sunny_v3_recipe.sh`](scripts/carla1/sunny_v3_recipe.sh)) and **night v97nI2** (the full night
+chain). Running CARLA 1.0 on Ubuntu 20.04 without sudo is described in [`scripts/carla1/`](scripts/carla1/).
+
+Measured on 12 new 1000-frame drives recorded with the fixed recorder (see below), same perception stack and ground
+truth. CIPO recall (higher is better):
 
 | CIPO recall, CARLA 1.0 | Town10HD | Town05 | Town03 | Town06 | Town04 | Town07 | mean |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| ☀️ raw CARLA 1.0 | 0.827 | 0.669 | 0.769 | 0.969 | 0.938 | 0.507 | 0.780 |
-| ☀️ carla2real (version 3 + vehicle pass) | **0.844** | **0.688** | **0.828** | **0.990** | **0.961** | **0.525** | **0.806** |
-| 🌙 raw CARLA 1.0 | 0.718 | 0.764 | **0.885** | 0.436 | **0.648** | 0.470 | 0.654 |
-| 🌙 carla2real (v97nI2) | **0.826** | **0.808** | 0.802 | **0.523** | 0.493 | **0.656** | **0.685** |
+| ☀️ raw CARLA 1.0 | 0.879 | 0.672 | 0.779 | 0.725 | **0.789** | **0.746** | 0.765 |
+| ☀️ carla2real (version 3 + vehicle pass) | **0.921** | **0.692** | **0.785** | **0.878** | 0.665 | 0.679 | **0.770** |
+| 🌙 raw CARLA 1.0 | 0.816 | 0.432 | 0.891 | 0.992 | 0.491 | 0.202 | 0.637 |
+| 🌙 carla2real (v97nI2) | **0.826** | **0.524** | **0.940** | **1.000** | **0.643** | **0.384** | **0.720** |
 
-Crash scenarios on CARLA 1.0 (rear-end / cut-in / car flipping ahead / ego flipping; daylight runs used the earlier full chain + kept lane lines), raw → carla2real:
-day 0.48 / 0.13 / 0.86 / 0.79 → **0.55 / 0.23 / 0.90 / 0.83**; night 0.20 / 0.00 / 0.59 / 0.32 → **0.47 / 0.01 / 0.90 / 0.79**.
-Open issues: at night, UE5's light bloom on large vehicles (Town03 ambulance) and a motorbike judged out of lane
-(Town04); daylight false alarms are higher than raw CARLA 1.0. Without the vehicle pass, daylight recall is higher still
-(mean 0.820) but cars lose their CARLA paint (a yellow taxi renders grey) and flicker more.
+AlpaSim v2 fair score on the same drives (VaVAM plan vs the path actually driven at 3 s, metres, lower is better):
+daylight raw 5.77 → **4.90**, night raw 6.77 → **6.16** (better in all six night towns).
+Crash scenarios on CARLA 1.0 (rear-end / cut-in / car flipping ahead / ego flipping; daylight runs used the earlier full
+chain + kept lane lines), raw → carla2real: day 0.48 / 0.13 / 0.86 / 0.79 → **0.55 / 0.23 / 0.90 / 0.83**; night
+0.20 / 0.00 / 0.59 / 0.32 → **0.47 / 0.01 / 0.90 / 0.79**.
+
+*Recorder fix (2026-12-04): the town recorder used to read the instance camera only on saved frames, so after the first
+skipped tick every instance map lagged behind the image and the instance-edge input showed out-of-date car outlines.
+Fixed in `carla2real/recording/record_town_auto.py`; the table above is from re-recorded drives. On the earlier drives
+night lost Town03 and Town04; on the corrected ones it wins every town.* Open issues: daylight Town04 (close vans and
+trucks) and Town07 (cyclists) are detected but not judged in-path as often as on raw CARLA 1.0.
 
 **A real-world driving policy behaves on our video more like it does on real footage.** VaVAM (see
 [`alpasim/`](alpasim/)) on 103 real PandaSet drives plans about 78% of the distance actually driven over the next 3 s.

@@ -10,7 +10,7 @@ CK=${CHECKPOINTS:-$HERE/pix2pixHD/checkpoints}
 OUT=$HERE/weights
 mkdir -p "$OUT"
 
-for M in carla2real_semantic_v93n carla2real_semantic_v97nsc; do   # licensed lineage only (v93n from scratch; v97nsc = v93n -> v97n -> v97nsc); see weights/README.md
+for M in carla2real_semantic_v93n carla2real_semantic_v97nsc carla2real_semantic_v97nI2; do   # licensed lineage only (v93n from scratch; v97nsc = v93n -> v97n -> v97nsc; v97nI2 = v97nsc + car critic on the same licensed night corpus); see weights/README.md
   SRC=$CK/$M/latest_net_G.pth
   if [ ! -s "$SRC" ]; then
     echo "missing $SRC -- set CHECKPOINTS to where the trained models live" >&2

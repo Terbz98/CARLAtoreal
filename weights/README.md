@@ -8,7 +8,8 @@ licence they carry, and the three ways to ship them — because the obvious one 
 | model | file | size | corpus | init |
 |---|---|---:|---|---|
 | Night, older **v93n** | `carla2real_semantic_v93n_G_fp16.pth` | 350 MB | PandaSet night 4,320 · ZOD night 10,354 | **random (from scratch)** |
-| Night baseline model **v97nsc** (renders v97nscLCSW) | `carla2real_semantic_v97nsc_G_fp16.pth` | 350 MB | v97n: + 5,735 warm-lamp PandaSet/ZOD frames; v97nsc: + 54 PandaSet night clips and 1,500 ZOD night stills (temporal self-consistency) | v93n → v97n → v97nsc |
+| Night baseline model on CARLA 1.0, **v97nI2** (car critic) | `carla2real_semantic_v97nI2_G_fp16.pth` | 350 MB | v97nsc + vehicle-crop discriminator ("car critic"), fine-tuned on the same licensed PandaSet/ZOD night corpus (5,800 frames) | v93n → v97n → v97nsc → v97nI2 |
+| Night model **v97nsc** (renders v97nscLCSW on CARLA 0.9.16) | `carla2real_semantic_v97nsc_G_fp16.pth` | 350 MB | v97n: + 5,735 warm-lamp PandaSet/ZOD frames; v97nsc: + 54 PandaSet night clips and 1,500 ZOD night stills (temporal self-consistency) | v93n → v97n → v97nsc |
 
 The daylight baseline (v98cbvsC5s6, model v98cb) is **not** published: like every daylight model since v90, its
 weights descend from checkpoints trained on restricted data (see Licence below), even though every round since
