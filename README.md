@@ -81,8 +81,9 @@ A second, independent drive per town (12 more 1000-frame clips) gives the same p
 v97nI2 and **0.762** with v97nID (better than v97nI2 in four towns, equal in one, lower in one). Adding the DINOv2 prior
 to the daylight model gave no gain (0.770 → 0.770 and 0.892 → 0.889), so daylight stays on v98i2.
 
-AlpaSim v2 fair score on the same drives (measured with v97nI2 at night) (VaVAM plan vs the path actually driven at 3 s, metres, lower is better):
-daylight raw 5.77 → **4.90**, night raw 6.77 → **6.16** (better in all six night towns).
+AlpaSim v2 fair score on the same drives (VaVAM plan vs the path actually driven at 3 s, metres, lower is better):
+daylight raw 5.77 → **4.90**, night raw 6.77 → **6.16** with v97nI2 and **6.17** with v97nID (both better than raw in all
+six night towns).
 Crash scenarios on CARLA 1.0 (rear-end / cut-in / car flipping ahead / ego flipping; daylight runs used the earlier full
 chain + kept lane lines), raw → carla2real: day 0.48 / 0.13 / 0.86 / 0.79 → **0.55 / 0.23 / 0.90 / 0.83**; night
 0.20 / 0.00 / 0.59 / 0.32 → **0.47 / 0.01 / 0.90 / 0.79**.
