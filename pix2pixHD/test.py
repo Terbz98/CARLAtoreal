@@ -63,6 +63,7 @@ for i, data in enumerate(dataset):
         light = data['light'].cuda() if ('light' in data and torch.is_tensor(data['light'])) else None
         chroma = data['chroma'].cuda() if ('chroma' in data and torch.is_tensor(data['chroma'])) else None
         normal = data['normal'].cuda() if ('normal' in data and torch.is_tensor(data['normal'])) else None
+        dino = data['dino'].cuda() if ('dino' in data and torch.is_tensor(data['dino']) and data['dino'].dim() == 4) else None
         prev = None
         if getattr(opt, 'temporal', False):
             if prev_gen is None:   # first frame: black previous frame
@@ -87,7 +88,7 @@ for i, data in enumerate(dataset):
             en = data['edge_next'] if torch.is_tensor(data.get('edge_next', 0)) else None
             mf_edges = [ep, None, en]
         generated = model.inference(data['label'], data['inst'], data['image'], weather=weather, edge=edge, prev=prev,
-                                    mf_labels=mf_labels, mf_edges=mf_edges, depth=depth, normal=normal, light=light, chroma=chroma)
+                                    mf_labels=mf_labels, mf_edges=mf_edges, depth=depth, normal=normal, light=light, chroma=chroma, dino=dino)
         if getattr(opt, 'temporal', False):
             prev_gen = generated.detach().cpu()   # feed this frame's output into the next
         

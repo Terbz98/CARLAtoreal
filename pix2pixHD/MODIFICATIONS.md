@@ -32,3 +32,10 @@ crosshatch over flat surfaces.
 
 **Weather conditioning** (`--n_weather_classes`)
 One-hot weather channels. Superseded by per-condition models, kept for reference.
+
+**DINOv2 feature prior** (`--dino_input`, 2026-12)
+Three extra input channels, last in the conditioning stack: DINOv2-small patch features of the CARLA frame projected
+onto a fixed 3-component PCA basis (`assets/dino/dino_pca_v2.npz`, per-position mean removed), written as an RGB map by
+`carla2real/preprocessing/gen_dino_maps.py` and read from `{phase}_dino/`. Changes in `options/base_options.py`,
+`models/pix2pixHD_model.py` (G and D input widths, `encode_input`, `inference`), `data/aligned_dataset.py`,
+`data/temporal_dataset.py` and `test.py`. Used by the night model v97nID.

@@ -72,6 +72,9 @@ class AlignedDataset(BaseDataset):
         if getattr(opt, 'shadow_input', False):
             self.dir_shadow = os.path.join(opt.dataroot, opt.phase + '_shadow')
             self.shadow_paths = sorted(make_dataset(self.dir_shadow))
+        if getattr(opt, 'dino_input', False):
+            self.dir_dino = os.path.join(opt.dataroot, opt.phase + '_dino')
+            self.dino_paths = sorted(make_dataset(self.dir_dino))
 
         ### load precomputed instance-wise encoded features
         if opt.load_features:                              
@@ -166,12 +169,16 @@ class AlignedDataset(BaseDataset):
             shadow = Image.open(self.shadow_paths[index]).convert('L')
             transform_cont = get_transform(self.opt, params, method=Image.BILINEAR, normalize=False)
             shadow_tensor = transform_cont(shadow)   # 1xHxW in [0,1]
+        dino_tensor = 0
+        if getattr(self.opt, 'dino_input', False):
+            transform_cont = get_transform(self.opt, params, method=Image.BILINEAR, normalize=False)
+            dino_tensor = transform_cont(Image.open(self.dino_paths[index]).convert('RGB'))   # 3xHxW in [0,1]
 
         input_dict = {'label': A_tensor, 'inst': inst_tensor, 'image': B_tensor,
                       'feat': feat_tensor, 'path': A_path, 'weather': weather_tensor,
                       'edge': edge_tensor, 'depth': depth_tensor, 'normal': normal_tensor,
                       'light': light_tensor, 'chroma': chroma_tensor,
-                      'texture': texture_tensor, 'shadow': shadow_tensor}
+                      'texture': texture_tensor, 'shadow': shadow_tensor, 'dino': dino_tensor}
 
         return input_dict
 

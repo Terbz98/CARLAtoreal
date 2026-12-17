@@ -65,6 +65,8 @@ class Pix2PixHDModel(BaseModel):
         # 74ch parent grafts into a 75ch first conv as a pure widen
         if getattr(opt, 'shadow_input', False):
             netG_input_nc += 1
+        if getattr(opt, 'dino_input', False):   # stage D, last conditioning block
+            netG_input_nc += 3
         if getattr(opt, 'temporal', False):
             netG_input_nc += opt.output_nc   # previous frame (3ch) concatenated for G only
         if getattr(opt, 'multiframe', False):
@@ -101,6 +103,8 @@ class Pix2PixHDModel(BaseModel):
                 netD_input_nc += 1
             if getattr(opt, 'shadow_input', False):
                 netD_input_nc += 1
+            if getattr(opt, 'dino_input', False):
+                netD_input_nc += 3
             if not opt.no_instance:
                 netD_input_nc += 1
             self.netD = networks.define_D(netD_input_nc, opt.ndf, opt.n_layers_D, opt.norm, use_sigmoid,
@@ -178,7 +182,7 @@ class Pix2PixHDModel(BaseModel):
                 params += list(self.netD_V.parameters())
             self.optimizer_D = torch.optim.Adam(params, lr=opt.lr, betas=(opt.beta1, 0.999))
 
-    def encode_input(self, label_map, inst_map=None, real_image=None, feat_map=None, infer=False, weather_id=None, edge_map=None, depth_map=None, normal_map=None, light_map=None, chroma_map=None, texture_map=None, shadow_map=None):
+    def encode_input(self, label_map, inst_map=None, real_image=None, feat_map=None, infer=False, weather_id=None, edge_map=None, depth_map=None, normal_map=None, light_map=None, chroma_map=None, texture_map=None, shadow_map=None, dino_map=None):
         if self.opt.label_nc == 0:
             input_label = label_map.data.cuda()
         else:
@@ -251,6 +255,10 @@ class Pix2PixHDModel(BaseModel):
                 sh_in = sh_in.unsqueeze(1)
             input_label = torch.cat([input_label, sh_in.to(input_label.dtype)], dim=1)
 
+        # stage D: DINOv2 feature prior (3ch in [0,1]), last
+        if getattr(self.opt, 'dino_input', False) and dino_map is not None:
+            input_label = torch.cat([input_label, dino_map.data.cuda().float().to(input_label.dtype)], dim=1)
+
         # get edges from instance map
         if not self.opt.no_instance:
             inst_map = inst_map.data.cuda()
@@ -296,9 +304,9 @@ class Pix2PixHDModel(BaseModel):
 
     def forward(self, label, inst, image, feat, infer=False, weather=None, edge=None, prev=None, flow=None,
                 mf_labels=None, mf_edges=None, depth=None, normal=None, light=None, chroma=None,
-                prev_cond=None, texture=None, shadow=None):
+                prev_cond=None, texture=None, shadow=None, dino=None):
         # Encode Inputs
-        input_label, inst_map, real_image, feat_map = self.encode_input(label, inst, image, feat, weather_id=weather, edge_map=edge, depth_map=depth, normal_map=normal, light_map=light, chroma_map=chroma, texture_map=texture, shadow_map=shadow)
+        input_label, inst_map, real_image, feat_map = self.encode_input(label, inst, image, feat, weather_id=weather, edge_map=edge, depth_map=depth, normal_map=normal, light_map=light, chroma_map=chroma, texture_map=texture, shadow_map=shadow, dino_map=dino)
 
         # Fake Generation
         if self.use_features:
@@ -368,7 +376,7 @@ class Pix2PixHDModel(BaseModel):
                         edge_map=prev_cond.get('edge'), depth_map=prev_cond.get('depth'),
                         normal_map=prev_cond.get('normal'), light_map=prev_cond.get('light'),
                         chroma_map=prev_cond.get('chroma'), texture_map=prev_cond.get('texture'),
-                        shadow_map=prev_cond.get('shadow'))
+                        shadow_map=prev_cond.get('shadow'), dino_map=prev_cond.get('dino'))
                     # A width mismatch means a conditioning channel was not supplied for t-1.
                     # ABORT rather than fall back: a silent fallback would train for hours on the
                     # real previous frame while the log claimed student forcing was on, and this
@@ -510,7 +518,7 @@ class Pix2PixHDModel(BaseModel):
                     edge_map=prev_cond.get('edge'), depth_map=prev_cond.get('depth'),
                     normal_map=prev_cond.get('normal'), light_map=prev_cond.get('light'),
                     chroma_map=prev_cond.get('chroma'), texture_map=prev_cond.get('texture'),
-                    shadow_map=prev_cond.get('shadow'))
+                    shadow_map=prev_cond.get('shadow'), dino_map=prev_cond.get('dino'))
                 if pin.size(1) != input_concat.size(1):
                     raise RuntimeError(f'self_consistency: t-1 conditioning {pin.size(1)}ch vs current {input_concat.size(1)}ch')
                 fake_prev = self.netG.forward(pin).detach()
@@ -546,10 +554,10 @@ class Pix2PixHDModel(BaseModel):
 
     def inference(self, label, inst, image=None, weather=None, edge=None, prev=None,
                   mf_labels=None, mf_edges=None, depth=None, normal=None, light=None, chroma=None,
-                  texture=None, shadow=None):
+                  texture=None, shadow=None, dino=None):
         # Encode Inputs
         image = Variable(image) if image is not None else None
-        input_label, inst_map, real_image, _ = self.encode_input(Variable(label), Variable(inst), image, infer=True, weather_id=weather, edge_map=edge, depth_map=depth, normal_map=normal, light_map=light, chroma_map=chroma, texture_map=texture, shadow_map=shadow)
+        input_label, inst_map, real_image, _ = self.encode_input(Variable(label), Variable(inst), image, infer=True, weather_id=weather, edge_map=edge, depth_map=depth, normal_map=normal, light_map=light, chroma_map=chroma, texture_map=texture, shadow_map=shadow, dino_map=dino)
 
         # Fake Generation
         if self.use_features:

@@ -32,6 +32,8 @@ else ARCH="$ARCH_S --chroma_input"; SUF=sunny_inst; fi
 # previous GENERATED frame back in, autoregressively). Omitting it here would build a narrower
 # netG than the checkpoint, and load_network would silently drop the first conv to random init.
 [ "${TEMPORAL:-0}" = 1 ] && ARCH="$ARCH --temporal"
+# DINO=1 for the DINOv2-prior models (v97nID): ${PHS}_dino must exist (carla2real/preprocessing/gen_dino_maps.py).
+[ "${DINO:-0}" = 1 ] && ARCH="$ARCH --dino_input"
 
 echo "=== RENDER $TAG ($M, $W, epoch ${EPOCH:-latest}) $(date) ===" > "$LOG"
 [ -s "$CK/$M/latest_net_G.pth" ] || { echo "  no checkpoint $M -- abort" >> "$LOG"; exit 1; }

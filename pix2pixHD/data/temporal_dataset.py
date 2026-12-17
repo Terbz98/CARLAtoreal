@@ -21,7 +21,8 @@ class TemporalDataset(BaseDataset):
              'normal_input': ('normal', 'RGB'),
              'light_input':  ('light',  'L'),
              'chroma_input': ('chroma', 'RGB'),
-             'texture_input': ('texture', 'L')}
+             'texture_input': ('texture', 'L'),
+             'dino_input': ('dino', 'RGB')}
 
     def initialize(self, opt):
         self.opt = opt; self.root = opt.dataroot
@@ -59,7 +60,7 @@ class TemporalDataset(BaseDataset):
         image = t_img(Image.open(f'{self.img_dir}/{stem}.jpg').convert('RGB'))
         edge  = t_lab(Image.open(f'{self.edge_dir}/{stem}.png').convert('L'))   # [0,1]
 
-        out = {'depth': 0, 'normal': 0, 'light': 0, 'chroma': 0, 'texture': 0}
+        out = {'depth': 0, 'normal': 0, 'light': 0, 'chroma': 0, 'texture': 0, 'dino': 0}
         for sub, (d, mode) in self.extra_dirs.items():
             out[sub] = t_cont(Image.open(f'{d}/{stem}.png').convert(mode))
 
@@ -70,7 +71,7 @@ class TemporalDataset(BaseDataset):
         # STUDENT FORCING needs the previous frame's CONDITIONING, not just its image, so the
         # model can generate its own t-1 and train on that instead of the real one. Loaded only
         # when asked: it is an extra decode per sample and every other mode ignores it.
-        prev_cond = {'label': 0, 'edge': 0, 'depth': 0, 'normal': 0, 'light': 0, 'chroma': 0, 'texture': 0}
+        prev_cond = {'label': 0, 'edge': 0, 'depth': 0, 'normal': 0, 'light': 0, 'chroma': 0, 'texture': 0, 'dino': 0}
         if has_prev:
             pstem = os.path.splitext(os.path.basename(self.A_paths[i-1]))[0]
             prev = t_img(Image.open(f'{self.img_dir}/{pstem}.jpg').convert('RGB'))
@@ -105,7 +106,7 @@ class TemporalDataset(BaseDataset):
                 'flow': flow_t, 'has_prev': int(has_prev), 'inst': 0, 'feat': 0,
                 'depth': out['depth'], 'normal': out['normal'],
                 'light': out['light'], 'chroma': out['chroma'], 'texture': out['texture'],
-                'prev_texture': prev_cond['texture'],
+                'prev_texture': prev_cond['texture'], 'dino': out['dino'], 'prev_dino': prev_cond['dino'],
                 'prev_label': prev_cond['label'], 'prev_edge': prev_cond['edge'],
                 'prev_depth': prev_cond['depth'], 'prev_normal': prev_cond['normal'],
                 'prev_light': prev_cond['light'], 'prev_chroma': prev_cond['chroma'],

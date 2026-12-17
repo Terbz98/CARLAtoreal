@@ -16,6 +16,7 @@ answer.
 | **CARLA simulator** | Recording scripts target CARLA 0.9.16 | Not redistributed here; users install it themselves. CARLA is MIT-licensed, its assets separately. |
 | **Mapillary Vistas label space** | `--label_nc 65`, class ids throughout | Only the id scheme is referenced. No Mapillary data is redistributed. Confirm the class taxonomy may be referenced. |
 | **MoGe** (monocular depth/normal) | Generates the depth and normal channels | Not redistributed here. Confirm licence for the intended use. |
+| **DINOv2** (Meta, `facebook/dinov2-small`) | Feature prior for the night model v97nID (`carla2real/preprocessing/gen_dino_maps.py`) | **Apache-2.0** — commercial use permitted. Weights are not redistributed; downloaded from Hugging Face on first use. `assets/dino/dino_pca_v2.npz` is a 3-component PCA basis fitted on its features of licensed PandaSet/ZOD frames and CARLA frames. |
 | **Deep Video Prior / DVP** | Optional temporal stage | Not redistributed here. Confirm licence. |
 | **Real-ESRGAN** | Optional upscaling weights | Weights not redistributed. Confirm licence. |
 | **Training corpus** | Described in `datasets/README.md`; not redistributed | **Final fine-tuning data is PandaSet + ZOD only** for v90 and v93n; v93n is also *trained* only on them (from scratch). v90's lineage is not; see "Weight provenance" below. |
