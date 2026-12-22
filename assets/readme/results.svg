@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="556" viewBox="0 0 1200 556" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="580" viewBox="0 0 1200 580" role="img" aria-labelledby="title desc">
   <title id="title">Vision Pilot lead-vehicle detection: raw CARLA vs carla2real</title>
   <desc id="desc">CIPO recall of a camera-trained perception stack. Daylight five towns: raw CARLA 0.55, carla2real 0.88. Crash scenarios: rear-end 0.18 vs 0.54, cut-in 0.12 vs 0.22, car flipping ahead 0.25 vs 0.94, ego car flipping 0.17 vs 0.86. Night five towns: raw CARLA 0.885, carla2real 0.888.</desc>
-  <rect width="1200" height="556" rx="20" fill="#0f1419"/>
+  <rect width="1200" height="580" rx="20" fill="#0f1419"/>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
     <text x="48" y="64" font-size="30" font-weight="700" fill="#eceae8">Does a real-trained perception stack see the cars?</text>
     <text x="48" y="98" font-size="20" fill="#8a939e">Lead-vehicle detection (CIPO recall) on the same drives — higher is better</text>

@@ -2,6 +2,8 @@
   <img src="assets/readme/hero.svg" width="100%" alt="carla2real: author a driving scenario in CARLA, get video a camera-trained perception stack treats like a real feed">
 </p>
 
+# carla2real
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code-Apache_2.0-blue.svg" alt="Code licence: Apache 2.0"></a>
   <a href="weights/LICENSE"><img src="https://img.shields.io/badge/Weights-CC_BY--SA_4.0-orange.svg" alt="Weights licence: CC BY-SA 4.0"></a>
@@ -33,8 +35,8 @@ and not on the look of the simulator.
   traffic-sign faces and the ground shadows from the simulator, and steady the distant buildings.
 - **It is measured, not eyeballed.** Every model is scored with a camera-trained perception stack against CARLA's
   ground truth, and checked with a real-world driving policy.
-- **Openly licensed fine-tuning data.** The current models are fine-tuned on PandaSet and the Zenseact Open Dataset
-  only. Their starting weights are older; see [weight provenance](#weight-provenance).
+- **Openly licensed fine-tuning data.** The current models are fine-tuned on PandaSet, the Zenseact Open Dataset
+  and, for daylight, Boreas only. Their starting weights are older; see [weight provenance](#weight-provenance).
 
 ## Results
 
@@ -59,14 +61,9 @@ raw clips had their red and blue channels swapped; the numbers above are re-meas
 ### CARLA 1.0 (Unreal Engine 5.8)
 
 CARLA 1.0 renders far more realistically than 0.9.16, so the gap carla2real adds is smaller, and the 0.9.16 daylight
-post-processing chain cost recall on it. The CARLA 1.0 baselines are: **daylight "version 3 + vehicle pass"** (v98i2
-render, road shadows, degrain, two steadying passes, per-car CARLA paint and livery, CARLA's own lane lines and sidewalk
-kept; [`scripts/carla1/sunny_v3_recipe.sh`](scripts/carla1/sunny_v3_recipe.sh)) and **night v97nID** (v97nI2 plus a
-DINOv2 feature prior, `--dino_input`, through the full night chain, then CARLA's colour on traffic signs and lane
-markings so a red YIELD sign stays red and a yellow centre line stays yellow at night;
-[`scripts/carla1/night_dino_recipe.sh`](scripts/carla1/night_dino_recipe.sh)). Running CARLA 1.0 on Ubuntu 20.04 without sudo is described in [`scripts/carla1/`](scripts/carla1/).
+post-processing chain cost recall on it.
 
-Measured on 12 new 1000-frame drives recorded with the fixed recorder (see below), same perception stack and ground
+Measured on 12 new 1000-frame drives recorded with the fixed recorder (see the details), same perception stack and ground
 truth. CIPO recall (higher is better):
 
 | CIPO recall, CARLA 1.0 | Town10HD | Town05 | Town03 | Town06 | Town04 | Town07 | mean |
@@ -76,6 +73,16 @@ truth. CIPO recall (higher is better):
 | 🌙 raw CARLA 1.0 | 0.816 | 0.432 | 0.891 | 0.992 | 0.491 | 0.202 | 0.637 |
 | 🌙 carla2real (v97nI2, previous night baseline) | 0.826 | 0.524 | 0.940 | **1.000** | **0.643** | **0.384** | 0.720 |
 | 🌙 carla2real (v97nID, DINOv2 prior + sign/line colour) | **0.830** | **0.548** | **0.945** | **1.000** | 0.638 | 0.381 | **0.724** |
+
+<details>
+<summary><b>CARLA 1.0 details: baselines, second drive, driving policy, crash scenarios, open issues</b></summary>
+
+The CARLA 1.0 baselines are: **daylight "version 3 + vehicle pass"** (v98i2
+render, road shadows, degrain, two steadying passes, per-car CARLA paint and livery, CARLA's own lane lines and sidewalk
+kept; [`scripts/carla1/sunny_v3_recipe.sh`](scripts/carla1/sunny_v3_recipe.sh)) and **night v97nID** (v97nI2 plus a
+DINOv2 feature prior, `--dino_input`, through the full night chain, then CARLA's colour on traffic signs and lane
+markings so a red YIELD sign stays red and a yellow centre line stays yellow at night;
+[`scripts/carla1/night_dino_recipe.sh`](scripts/carla1/night_dino_recipe.sh)). Running CARLA 1.0 on Ubuntu 20.04 without sudo is described in [`scripts/carla1/`](scripts/carla1/).
 
 A second, independent drive per town (12 more 1000-frame clips) gives the same picture: daylight raw 0.807 →
 **0.892** (wins all six towns, including Town04 0.937 → 0.967 and Town07 0.580 → 0.820), night raw 0.652 → 0.751 with
@@ -94,6 +101,10 @@ skipped tick every instance map lagged behind the image and the instance-edge in
 Fixed in `carla2real/recording/record_town_auto.py`; the table above is from re-recorded drives. On the earlier drives
 night lost Town03 and Town04; on the corrected ones it wins every town.* Open issues: daylight Town04 (close vans and
 trucks) and Town07 (cyclists) are detected but not judged in-path as often as on raw CARLA 1.0.
+
+</details>
+
+### Driving policy and compression
 
 **A real-world driving policy behaves on our video more like it does on real footage.** VaVAM (see
 [`alpasim/`](alpasim/)) on 103 real PandaSet drives plans about 78% of the distance actually driven over the next 3 s.
@@ -133,9 +144,10 @@ Bulk data lives outside the repository. Either accept the defaults (`./datasets`
 <details>
 <summary><b>Step 2. Get the model weights</b></summary>
 
-Weights are **not published yet**. The current checkpoints descend from earlier models that were trained on
-research-only data (see [weight provenance](#weight-provenance)), so they will be released only once a from-scratch,
-licensed-only model replaces them. When they are, they ship as release assets (350 MB each), not committed files:
+Weights are **not published yet**: this repository has no release. Four night models (v93n, v97nsc, v97nI2 and v97nID)
+descend only from openly licensed data and are planned as release assets (350 MB each). The daylight models are held
+back, because their lineage includes research-only data (see [weight provenance](#weight-provenance)). Once a release
+exists, this fetches the four night models:
 
 ```bash
 bash scripts/weights/fetch.sh
@@ -169,7 +181,7 @@ This writes RGB frames, semantic labels and a speed log to `$CARLA2REAL_DATA/rec
 TEXTURE=1 bash scripts/inference/render_model.sh sunny \
   carla2real_semantic_v90 v90 Town05
 
-# night (v93n: trained from scratch on licensed data; weights in the GitHub release)
+# night (v93n: trained from scratch on licensed data; weights not released yet)
 bash scripts/inference/render_model.sh night \
   carla2real_semantic_v93n v93n Town05
 # then a subtle warm tint on the light sources (sodium-lamp look)
@@ -216,19 +228,29 @@ Feed it **1024×512**, not the full 1920×960. Lateral accuracy is several times
 
 ## Models
 
+The current model for each condition:
+
 | Condition | Model | CIPO recall ↑ | Lane error ↓ | Training data |
 |---|---|---|---|---|
 | ☀️ Daylight | **v98cbvsC5s6** | 0.876 | **0.194 m** | v98sc + facade colour hints + 781 colourful ZOD stills + 3,760 Boreas frames; painted walls; steadier pass (weights not published: restricted data in its lineage) |
+| 🌙 Night | **v97nscLCSW** | **0.888** | 0.229 m | v97nscLCS + building colours from CARLA (weights: planned release asset `carla2real_semantic_v97nsc_G_fp16.pth`) |
+
+<details>
+<summary><b>Earlier models</b></summary>
+
+| Condition | Model | CIPO recall ↑ | Lane error ↓ | Training data |
+|---|---|---|---|---|
 | ☀️ Daylight, previous | v98scvs | **0.879** | 0.195 m | v98 + temporal self-consistency on PandaSet sequences |
 | ☀️ Daylight, older | v98f | 0.869 | 0.201 m | PandaSet + ZOD + ZOD nature frames (fine-tuned) |
 | ☀️ Daylight, older | v90dv | 0.877 | 0.197 m | PandaSet + ZOD (fine-tuned) |
 | ☀️ Daylight, no vehicle pass | v90d | **0.894** | 0.191 m | PandaSet + ZOD (fine-tuned) |
-| 🌙 Night | **v97nscLCSW** | **0.888** | 0.229 m | v97nscLCS + building colours from CARLA (weights: release asset `carla2real_semantic_v97nsc_G_fp16.pth`) |
 | 🌙 Night, previous | v97nscLCS | 0.887 | 0.240 m | v97n + temporal self-consistency on PandaSet night clips; true car colours; steadier pass |
 | 🌙 Night, older | v97nL30fL | 0.880 | 0.223 m | v97nL30f, every stage saved lossless |
 | 🌙 Night, older | v97nL30f | 0.864 | 0.230 m | v93n fine-tuned with warm-lamp PandaSet + ZOD frames |
-| 🌙 Night, older | v93n | 0.710 | 0.221 m | PandaSet + ZOD (**trained from scratch**, weights published) |
+| 🌙 Night, older | v93n | 0.710 | 0.221 m | PandaSet + ZOD (**trained from scratch**) |
 | 🌙 Night, older | v79 | **0.888** | 0.226 m | PandaSet + ZOD (fine-tuned, not published) |
+
+</details>
 
 <details>
 <summary><b>How the daylight and night baselines were chosen</b></summary>
@@ -324,9 +346,9 @@ detail in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ### Weight provenance
 
-The **night** model v93n was trained from random initialisation on PandaSet and ZOD only, and its fp16 weights are
-published as a release asset (`scripts/weights/fetch.sh`). The **daylight** baseline is fine-tuned, not trained from
-scratch. Its final training data is PandaSet and ZOD only, but its starting weights come from a chain of earlier
+The **night** model v93n was trained from random initialisation on PandaSet and ZOD only, so its weights can be
+released; no release has been made yet. The **daylight** baseline is fine-tuned, not trained from
+scratch. Its final training data is PandaSet, ZOD and Boreas only, but its starting weights come from a chain of earlier
 checkpoints:
 
 - **Daylight** v90 descends from v75, v73 and v50, which trained on Mapillary Vistas (non-commercial), Cityscapes
