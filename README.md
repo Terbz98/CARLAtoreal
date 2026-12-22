@@ -74,6 +74,9 @@ truth. CIPO recall (higher is better):
 | 🌙 carla2real (v97nI2, previous night baseline) | 0.826 | 0.524 | 0.940 | **1.000** | **0.643** | **0.384** | 0.720 |
 | 🌙 carla2real (v97nID, DINOv2 prior + sign/line colour) | **0.830** | **0.548** | **0.945** | **1.000** | 0.638 | 0.381 | **0.724** |
 
+*These recalls count any reported lead vehicle. Under a stricter score that also checks the distance and false alarms,
+there is no proven difference from raw CARLA 1.0 yet, day or night; see "How far to trust these numbers" in the details.*
+
 <details>
 <summary><b>CARLA 1.0 details: baselines, second drive, driving policy, crash scenarios, open issues</b></summary>
 
@@ -88,6 +91,18 @@ A second, independent drive per town (12 more 1000-frame clips) gives the same p
 **0.892** (wins all six towns, including Town04 0.937 → 0.967 and Town07 0.580 → 0.820), night raw 0.652 → 0.751 with
 v97nI2 and **0.767** with v97nID + sign/line colour. Adding the DINOv2 prior
 to the daylight model gave no gain (0.770 → 0.770 and 0.892 → 0.889), so daylight stays on v98i2.
+
+**How far to trust these numbers (2026-12-22).** Over all 24 drives, with a paired bootstrap over clips and 50-frame
+blocks, the recall gain over raw CARLA 1.0 is +0.10 at night (95% range +0.04 to +0.18) and +0.05 in daylight (−0.02 to
++0.11, not conclusive). The night steps v97nI2 → v97nID (+0.008) and + sign/line colour (+0.003) are **within noise**;
+the colour step is kept because it fixes visibly wrong colours, not for its score. False alarms are slightly higher than
+on raw CARLA (daylight 0.46 vs 0.43, night 0.24 vs 0.19).
+
+This recall also only asks whether *a* lead vehicle was reported, not whether it was the right one. A stricter score
+([`export_gt2.py`](carla2real/evaluation/export_gt2.py), [`score_vp2.py`](carla2real/evaluation/score_vp2.py)) uses true
+depth and the path actually driven, requires the reported distance to match (2 m or 20%), and counts false alarms (F1,
+higher is better). On the same 24 drives there is **no proven difference** from raw CARLA 1.0: daylight 0.781 → 0.804
+(−0.04 to +0.08), night 0.626 → 0.627 (−0.09 to +0.09). More drives are being recorded to narrow this down.
 
 AlpaSim v2 fair score on the same drives (VaVAM plan vs the path actually driven at 3 s, metres, lower is better):
 daylight raw 5.77 → **4.90**, night raw 6.77 → **6.16** with v97nI2 and **6.17** with v97nID (both better than raw in all
