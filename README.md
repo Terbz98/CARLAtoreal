@@ -62,7 +62,8 @@ CARLA 1.0 renders far more realistically than 0.9.16, so the gap carla2real adds
 post-processing chain cost recall on it. The CARLA 1.0 baselines are: **daylight "version 3 + vehicle pass"** (v98i2
 render, road shadows, degrain, two steadying passes, per-car CARLA paint and livery, CARLA's own lane lines and sidewalk
 kept; [`scripts/carla1/sunny_v3_recipe.sh`](scripts/carla1/sunny_v3_recipe.sh)) and **night v97nID** (v97nI2 plus a
-DINOv2 feature prior, `--dino_input`, through the full night chain;
+DINOv2 feature prior, `--dino_input`, through the full night chain, then CARLA's colour on traffic signs and lane
+markings so a red YIELD sign stays red and a yellow centre line stays yellow at night;
 [`scripts/carla1/night_dino_recipe.sh`](scripts/carla1/night_dino_recipe.sh)). Running CARLA 1.0 on Ubuntu 20.04 without sudo is described in [`scripts/carla1/`](scripts/carla1/).
 
 Measured on 12 new 1000-frame drives recorded with the fixed recorder (see below), same perception stack and ground
@@ -74,11 +75,11 @@ truth. CIPO recall (higher is better):
 | ☀️ carla2real (version 3 + vehicle pass) | **0.921** | **0.692** | **0.785** | **0.878** | 0.665 | 0.679 | **0.770** |
 | 🌙 raw CARLA 1.0 | 0.816 | 0.432 | 0.891 | 0.992 | 0.491 | 0.202 | 0.637 |
 | 🌙 carla2real (v97nI2, previous night baseline) | 0.826 | 0.524 | 0.940 | **1.000** | **0.643** | **0.384** | 0.720 |
-| 🌙 carla2real (v97nID, DINOv2 prior) | **0.830** | **0.540** | **0.944** | **1.000** | **0.643** | 0.381 | **0.723** |
+| 🌙 carla2real (v97nID, DINOv2 prior + sign/line colour) | **0.830** | **0.548** | **0.945** | **1.000** | 0.638 | 0.381 | **0.724** |
 
 A second, independent drive per town (12 more 1000-frame clips) gives the same picture: daylight raw 0.807 →
 **0.892** (wins all six towns, including Town04 0.937 → 0.967 and Town07 0.580 → 0.820), night raw 0.652 → 0.751 with
-v97nI2 and **0.762** with v97nID (better than v97nI2 in four towns, equal in one, lower in one). Adding the DINOv2 prior
+v97nI2 and **0.767** with v97nID + sign/line colour. Adding the DINOv2 prior
 to the daylight model gave no gain (0.770 → 0.770 and 0.892 → 0.889), so daylight stays on v98i2.
 
 AlpaSim v2 fair score on the same drives (VaVAM plan vs the path actually driven at 3 s, metres, lower is better):
